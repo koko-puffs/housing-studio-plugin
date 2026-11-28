@@ -15,7 +15,16 @@ its settings are unchanged, so it updates in place.
 > **Status: 1.0.8.** Placing, dyeing, taking dyes off, clearing out and the errands have all run in the
 > game; every click the plugin sends was recorded by hand, but for a garden fixture's apply and a vendor's
 > item exchange (both still wait for Continue).
-> 1.0.9 (not released yet): **the plugin is now Decorium** (17 November 2026, as the site's tool):
+> 1.0.10 (not released yet): **a saved home keeps every digit and its fixtures.** Save as a build
+> and Send to my builds write each piece's place as the game's own number, to the last digit (the
+> shortest decimal that reads back as the same float), and its turn at full precision: they were
+> cut to a thousandth of a yalm, so two pieces a ten-thousandth apart (set so to stop them
+> flickering through each other) were saved on the same spot and flickered on the site. A turn read
+> from a file is no longer nudged by a few of its last bits on the way in. **Fixtures**: a home is
+> read from the active layout's copy of what's put up, or the house's own when that copy has nothing
+> set (it was saved with no walls, floors or lights then); the save's line says how many fixtures it
+> kept, or warns when none could be read.
+> 1.0.9: **the plugin is now Decorium** (17 November 2026, as the site's tool):
 > its name in the plugin installer, its windows, chat and help; `/decorium` is its command (`/hstudio`
 > still works); the links it opens go to the site's new addresses (kokos-tools.com/decorium…; the old
 > ones redirect). The internal name stays HousingStudio, so updates, settings and the site link carry on.

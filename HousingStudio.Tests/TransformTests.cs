@@ -34,8 +34,51 @@ public class TransformTests
         Assert.Equal(new double[] { 1, 3, 2 }, location);
         Assert.Equal(0, rotation[0]);
         Assert.Equal(0, rotation[1]);
-        Assert.Equal(Math.Round(Math.Sin(-Math.PI / 4), 3), rotation[2]);
-        Assert.Equal(Math.Round(Math.Cos(-Math.PI / 4), 3), rotation[3]);
+        Assert.Equal(Math.Sin(-(double)(MathF.PI / 2) / 2), rotation[2]);
+        Assert.Equal(Math.Cos(-(double)(MathF.PI / 2) / 2), rotation[3]);
+    }
+
+    [Fact]
+    public void WritesEveryDigitTheGameHas()
+    {
+        // A ten-thousandth of a yalm, and a float's own odd digits: each read back as the same float.
+        var spots = new[]
+        {
+            new Vector3(-12.3456789f, 0.0004f, 0.0001f),
+            new Vector3(-8.049961f, -3.995164f, -5.5127387f),
+            new Vector3(1234.567f, 1e-7f, -0.00012345f),
+        };
+        foreach (var at in spots)
+        {
+            var (location, rotation) = Transforms.ToFile(at, 2.9f);
+            var (back, yaw) = Transforms.FromFile(location, rotation);
+            Assert.Equal(at, back);
+            Assert.Equal(2.9f, yaw);
+        }
+        // Two pieces a ten-thousandth apart stay apart.
+        var (a, _) = Transforms.ToFile(new Vector3(1f, 2f, 3f), 0);
+        var (b, _) = Transforms.ToFile(new Vector3(1.0001f, 2f, 3.0001f), 0);
+        Assert.NotEqual(a[0], b[0]);
+        Assert.NotEqual(a[1], b[1]);
+    }
+
+    [Fact]
+    public void WritesAFloatAsItsShortestDecimal()
+    {
+        // Not the 17 digits it widens to: the digits the float has.
+        Assert.Equal(1.2345, Transforms.Exact(1.2345f));
+        Assert.Equal(0.0001, Transforms.Exact(0.0001f));
+        Assert.Equal(-8.049961, Transforms.Exact(-8.049961f));
+        Assert.Equal(0, Transforms.Exact(-0f));
+        Assert.Equal(0, Transforms.Exact(float.NaN));
+        Assert.Equal(0, Transforms.Exact(float.PositiveInfinity));
+        // Every float, read back, is itself.
+        var r = new Random(7);
+        for (var i = 0; i < 10000; i++)
+        {
+            var f = (float)((r.NextDouble() - 0.5) * Math.Pow(10, r.Next(-6, 4)));
+            Assert.Equal(f, (float)Transforms.Exact(f));
+        }
     }
 
     [Fact]

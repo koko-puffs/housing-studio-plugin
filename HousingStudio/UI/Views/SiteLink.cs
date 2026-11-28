@@ -137,6 +137,7 @@ public sealed partial class MainWindow
                 Notify(why.Length > 0 ? why : "Couldn't read what's placed");
                 return;
             }
+            var (fixturesSaid, fixturesMissing) = Backups.FixtureWords();
             var state = new SendState(name, null);
             sendState = state;
             _ = Task.Run(async () =>
@@ -160,7 +161,11 @@ public sealed partial class MainWindow
                 {
                     OnFramework(() =>
                     {
-                        if (result.Sent) log.Done($"Sent {name} to your builds on Decorium.");
+                        if (result.Sent)
+                        {
+                            log.Done($"Sent {name} to your builds on Decorium.{fixturesSaid}");
+                            if (fixturesMissing.Length > 0) log.Warn(fixturesMissing);
+                        }
                         else log.Warn($"Couldn't send {name} to your builds: {result.Why}");
                         Notify(result.Sent ? $"Sent {name}" : "Couldn't send it");
                     });

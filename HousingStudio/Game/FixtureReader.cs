@@ -219,15 +219,30 @@ public sealed unsafe class FixtureReader
         return null;
     }
 
+    /// <summary>
+    /// Inside a home: what's put up, from the active layout's copy, or the house's own when that has
+    /// nothing set (until 1.0.10, the active layout's alone was read whenever it was there, and a home whose
+    /// copy there was empty was saved with no walls, floors or lights). The house's own is the one
+    /// other housing plugins read (Haven's HousingCaptureRealInterior); null when not inside.
+    /// </summary>
     private static IndoorAreaLayoutData* IndoorArea()
     {
         var hm = HousingManager.Instance();
         if (hm == null || hm->IndoorTerritory == null) return null;
+        var own = &hm->IndoorTerritory->IndoorAreaLayoutData;
         var world = LayoutWorld.Instance();
-        if (world != null && world->ActiveLayout != null && world->ActiveLayout->IndoorAreaData != null)
+        if (world != null && world->ActiveLayout != null && world->ActiveLayout->IndoorAreaData != null
+            && HasAny(world->ActiveLayout->IndoorAreaData))
             return world->ActiveLayout->IndoorAreaData;
-        return &hm->IndoorTerritory->IndoorAreaLayoutData;
+        return own;
     }
+
+    /// <summary>Whether anything at all is set in a home's layout (any part of any floor, or the house's own).</summary>
+    private static bool HasAny(IndoorAreaLayoutData* area) =>
+        HasAny(&area->Floor0) || HasAny(&area->Floor1) || HasAny(&area->Floor2) || HasAny(&area->Exterior);
+
+    private static bool HasAny(IndoorFloorLayoutData* floor) =>
+        floor->Part0 > 0 || floor->Part1 > 0 || floor->Part2 > 0 || floor->Part3 > 0 || floor->Part4 > 0;
 
     private static OutdoorAreaLayoutData* OutdoorArea()
     {

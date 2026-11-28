@@ -380,7 +380,9 @@ public sealed partial class MainWindow : Window
             {
                 if (Backups.SaveTo(path, session, data, Path.GetFileNameWithoutExtension(path), out var failed))
                 {
-                    log.Done($"Saved what's placed to {path}.");
+                    var (fixturesSaid, fixturesMissing) = Backups.FixtureWords();
+                    log.Done($"Saved what's placed to {path}.{fixturesSaid}");
+                    if (fixturesMissing.Length > 0) log.Warn(fixturesMissing);
                     Notify($"Saved {Path.GetFileName(path)}");
                 }
                 else Notify(failed.Length > 0 ? failed : "Couldn't save it");

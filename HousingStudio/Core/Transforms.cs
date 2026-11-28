@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Numerics;
 
 namespace HousingStudio.Core;
@@ -32,31 +33,50 @@ public static class Transforms
         return (new Vector3((float)(x / scale), (float)(y / scale), (float)(z / scale)), yaw);
     }
 
-    /// <summary>The game's position and yaw as a file writes them (Decorium's build/model.ts <c>entry</c>).</summary>
+    /// <summary>
+    /// The game's position and yaw as a file writes them (Decorium's build/model.ts <c>entry</c>), to
+    /// the last digit: each coordinate the game's own float exactly (<see cref="Exact"/>), the turn's
+    /// quaternion as the double it works out to. Nothing is cut short: two pieces a ten-thousandth of
+    /// a yalm apart in the game are a ten-thousandth apart in the file (they were written to a
+    /// thousandth until 1.0.10, which put them on the same spot, and they flickered through each
+    /// other on the site). The site shows a thousandth and keeps the rest.
+    /// </summary>
     public static (double[] Location, double[] Rotation) ToFile(Vector3 position, float yaw)
     {
-        var half = -yaw / 2.0;
+        var half = -(double)yaw / 2.0;
         return (
-            new[] { Round(position.X), Round(position.Z), Round(position.Y) },
-            new[] { 0, 0, Round(Math.Sin(half)), Round(Math.Cos(half)) });
+            new[] { Exact(position.X), Exact(position.Z), Exact(position.Y) },
+            new[] { 0, 0, Clean(Math.Sin(half)), Clean(Math.Cos(half)) });
     }
 
-    private static double Round(double v)
+    /// <summary>
+    /// A float as the double with its shortest decimal (1.2345f as 1.2345, not the 1.2345000505447388
+    /// it widens to): written in JSON as those digits, and read back as a float, the very same one.
+    /// </summary>
+    public static double Exact(float v)
     {
         // JSON has no NaN or Infinity (writing one throws): a broken reading is written as 0.
-        if (!double.IsFinite(v)) return 0;
-        var r = Math.Round(v * 1000) / 1000;
-        return r == 0 ? 0 : r; // no "-0"
+        if (!float.IsFinite(v) || v == 0) return 0; // no "-0" either
+        return double.Parse(v.ToString("R", CultureInfo.InvariantCulture), CultureInfo.InvariantCulture);
     }
 
-    /// <summary>A turn kept between -pi and pi, as the game keeps it.</summary>
+    /// <summary>A double as it is, but never NaN, Infinity or "-0" (JSON can't say them; a broken one is 0).</summary>
+    private static double Clean(double v) => !double.IsFinite(v) || v == 0 ? 0 : v;
+
+    /// <summary>
+    /// A turn kept between -pi and pi, as the game keeps it. One already there is left exactly as it
+    /// is (wrapping it anyway, in float, moved it by a few of its last bits); one outside is brought
+    /// round in double, then made a float once.
+    /// </summary>
     public static float TidyYaw(float yaw)
     {
         if (!float.IsFinite(yaw)) return 0;
-        var full = MathF.PI * 2;
+        if (yaw > -MathF.PI && yaw <= MathF.PI) return MathF.Abs(yaw) < 1e-6f ? 0 : yaw;
+        const double full = Math.PI * 2;
         var y = ((yaw % full) + full) % full;
-        if (y > MathF.PI) y -= full;
-        return MathF.Abs(y) < 1e-6f ? 0 : y;
+        if (y > Math.PI) y -= full;
+        var f = (float)y;
+        return MathF.Abs(f) < 1e-6f ? 0 : f;
     }
 
     /// <summary>How far apart two turns are, ignoring whole turns (0 to pi).</summary>

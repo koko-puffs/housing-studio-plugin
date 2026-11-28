@@ -116,6 +116,7 @@ public static class Backups
     public static bool Layout(LayoutSession session, GameData data, string title, out string json, out string house, out string why)
     {
         json = string.Empty;
+        LastFixtures = null;
         var ctx = session.Context;
         house = SiteLink.HouseCode(ctx.HouseSize, Districts.StyleOfInterior(ctx.TerritoryName) ?? StyleOf(ctx.District));
         if (!session.ReadPlacedNow(out var pieces, out var readPlot, out why)) return false;
@@ -131,8 +132,11 @@ public static class Backups
         if (ctx.Side == Side.Interior)
         {
             var size = ctx.HouseSize;
+            var put = Try(() => fixtures.ReadInterior(size), [], "the fixtures");
+            LastFixtures = put.Count;
+            if (put.Count == 0) Services.Log.Warning("Saving a home: none of its fixtures (walls, floors, lights) could be read");
             var home = new SavedHome(size, Districts.StyleOfInterior(ctx.TerritoryName) ?? StyleOf(ctx.District),
-                Try(() => fixtures.ReadInterior(size), [], "the fixtures"),
+                put,
                 size == "Apartment" ? [] : Try(() => fixtures.ExteriorOfHome(ctx), [], "the outside"),
                 FixtureReader.PlotOfInterior(),
                 FixtureReader.LightOfInterior());
@@ -153,6 +157,26 @@ public static class Backups
         var outside = new SavedHome(ctx.HouseSize, StyleOf(ctx.District), [], Try(() => fixtures.ExteriorOfHome(ctx), [], "the outside"), plot.Number);
         return Json(() => LayoutWriter.Write(outside, [], garden, title), out json, out why);
     }
+
+    /// <summary>
+    /// How many fixtures (walls, floors, lights, the house's own) the last home read by
+    /// <see cref="Layout"/> had: null for a garden (or nothing read yet), 0 when none could be read.
+    /// Framework thread, as <see cref="Layout"/>.
+    /// </summary>
+    public static int? LastFixtures { get; private set; }
+
+    /// <summary>
+    /// What a save or a send says of the home's fixtures: " With its 9 fixtures." after the done
+    /// line, or, when there were none to be read inside, a warning to show (they're left out, not
+    /// lost: the file has the furniture). Both empty for a garden.
+    /// </summary>
+    public static (string Done, string Warn) FixtureWords() => LastFixtures switch
+    {
+        null => (string.Empty, string.Empty),
+        0 => (string.Empty, "Its walls, floors and lights couldn't be read, so they aren't in it (see /xllog)."),
+        1 => (" With its 1 fixture.", string.Empty),
+        var n => ($" With its {n} fixtures.", string.Empty),
+    };
 
     private static bool Json(Func<string> write, out string json, out string why)
     {

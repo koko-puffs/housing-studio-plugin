@@ -152,8 +152,30 @@ public class ShoppingListAndWriterTests
         var t = Assert.Single(back.Interior);
         Assert.Equal(6061u, t.ItemId);
         Assert.Equal("f9f8f4", t.DyeHex);
-        Assert.True(Vector3.Distance(inside[0].Position, t.Position) < 1e-3);
-        Assert.True(Transforms.AngleDiff(1.2f, t.Yaw) < 1e-2);
+        // To the last digit (1.0.10): not within a thousandth, the very same float.
+        Assert.Equal(inside[0].Position, t.Position);
+        Assert.Equal(1.2f, t.Yaw);
         Assert.Single(back.Garden);
+    }
+
+    [Fact]
+    public void ASavedLayoutKeepsATenThousandthOfAYalm()
+    {
+        // Two pieces a hair apart (as placed to stop them flickering through each other): saved,
+        // they're still a hair apart, written as the digits the game has, and read back exactly.
+        var inside = new[]
+        {
+            new SavedPiece(6061, "Oak Table", new Vector3(1f, 0.0001f, -2.25f), 0, null),
+            new SavedPiece(6061, "Oak Table", new Vector3(1.0001f, 0.0002f, -2.2501f), 0, null),
+        };
+        var json = LayoutWriter.Write("Medium", "Mist", inside, [], "Hair apart");
+        Assert.Contains("1.0001", json);
+        Assert.Contains("-2.2501", json);
+        Assert.Contains("0.0001", json);
+        Assert.DoesNotContain("1.0000999", json);
+        var back = LayoutReader.Parse(json);
+        Assert.Equal(inside[0].Position, back.Interior[0].Position);
+        Assert.Equal(inside[1].Position, back.Interior[1].Position);
+        Assert.NotEqual(back.Interior[0].Position, back.Interior[1].Position);
     }
 }
