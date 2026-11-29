@@ -15,7 +15,7 @@ its settings are unchanged, so it updates in place.
 > **Status: 1.0.8.** Placing, dyeing, taking dyes off, clearing out and the errands have all run in the
 > game; every click the plugin sends was recorded by hand, but for a garden fixture's apply and a vendor's
 > item exchange (both still wait for Continue).
-> 1.0.10 (not released yet): **a saved home keeps every digit and its fixtures.** Save as a build
+> 1.0.10: **a saved home keeps every digit and its fixtures.** Save as a build
 > and Send to my builds write each piece's place as the game's own number, to the last digit (the
 > shortest decimal that reads back as the same float), and its turn at full precision: they were
 > cut to a thousandth of a yalm, so two pieces a ten-thousandth apart (set so to stop them
